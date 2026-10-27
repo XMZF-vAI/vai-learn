@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>vAI LEARN · 学习主界面</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/katex/katex.min.css">
+  <link rel="stylesheet" href="/css/md3.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <!-- SVG 图标库 -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-school" viewBox="0 0 24 24"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm-6 8.92V15c0 1.9 2.69 3.5 6 3.5s6-1.6 6-3.5v-3.08l-6 3.27-6-3.27z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M9 3 7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.17L15 3H9zm3 15.2a5.2 5.2 0 1 1 0-10.4 5.2 5.2 0 0 1 0 10.4z"/></symbol>
+    <symbol id="i-pic" viewBox="0 0 24 24"><path d="M19 5v14H5V5h14zm0-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-4.86 8.86-3 3.87L9 12.14 6 16h12l-3.86-4.14z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2 .01 7z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M17 8 15.59 9.41 17.17 11H9v2h8.17l-1.58 1.58L17 16l4-4-4-4zM5 5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7v-2H5V5z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm12 5-3.42 2.39v-4.78L24 12zm-24 0 3.42-2.39v4.78L0 12zm12-10 2.39 3.42H9.61L12 2zm0 20-2.39-3.42h4.78L12 22zM4.93 4.93l4.02.69-2.68 2.68-1.34-3.37zm14.14 14.14-4.02-.69 2.68-2.68 1.34 3.37zm0-14.14-1.34 3.37-2.68-2.68 4.02-.69zM4.93 19.07l1.34-3.37 2.68 2.68-4.02.69z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12.3 22a10.2 10.2 0 0 1-7.26-3 10.28 10.28 0 0 1 0-14.5 9.9 9.9 0 0 1 4.3-2.53c.57-.14 1.1.37.96.95a8.4 8.4 0 0 0 9.16 10.46c.58-.09 1.07.45.9 1.01A10.17 10.17 0 0 1 12.3 22z"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></symbol>
+  </svg>
+
+  <!-- 顶部应用栏 -->
+  <header class="app-bar">
+    <button class="md-icon-btn state" id="btnBack" hidden aria-label="返回列表">
+      <svg class="md-icon"><use href="#i-back"/></svg>
+    </button>
+    <a class="brand" href="/">
+      <span class="brand-logo"><img src="/logo.png" alt="vAI LEARN 标识"></span>
+      <span class="wordmark">vAI&nbsp;<em>LEARN</em></span>
+    </a>
+    <div class="search" id="searchWrap">
+      <div class="md-textfield md-textfield--search">
+        <svg class="md-icon" style="width:20px;height:20px;color:var(--md-on-surface-variant)"><use href="#i-search"/></svg>
+        <input id="searchInput" type="search" placeholder="搜索题目…" autocomplete="off">
+      </div>
+    </div>
+    <div class="app-bar-spacer"></div>
+    <div class="tts-settings">
+      <button class="md-icon-btn state" id="ttsSettingsBtn" aria-label="语音设置" title="朗读音色与倍速">
+        <svg class="md-icon"><use href="#i-tune"/></svg>
+      </button>
+      <div class="tts-panel" id="ttsPanel" hidden>
+        <div class="tts-panel-title">朗读音色</div>
+        <div id="voiceList"></div>
+        <hr class="md-divider">
+        <div class="tts-panel-title">朗读倍速</div>
+        <div class="speed-row" id="speedList"></div>
+      </div>
+    </div>
+    <button class="md-icon-btn state" id="themeToggle" aria-label="切换深浅色">
+      <svg class="md-icon" id="themeIcon"><use href="#i-moon"/></svg>
+    </button>
+    <div class="avatar-wrap">
+      <button class="md-avatar state" id="avatarBtn" aria-label="账号菜单">?</button>
+      <div class="md-menu" id="userMenu" hidden>
+        <div style="padding:8px 16px;font-size:var(--fs-label-m);color:var(--md-on-surface-variant)">热土账号</div>
+        <div id="menuUserName" style="padding:0 16px 8px;font-weight:600;font-size:var(--fs-label-l)">…</div>
+        <hr class="md-divider">
+        <button class="md-menu-item state" id="menuLogout">
+          <svg class="md-icon" style="width:20px;height:20px"><use href="#i-logout"/></svg>退出登录
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 视图：题库列表 -->
+  <main id="viewList">
+    <div class="view">
+      <section class="new-analysis">
+        <div>
+          <h2>开启新的题目解析</h2>
+          <p>拍下题目照片，或直接输入问题，AI 导师马上开始讲解</p>
+        </div>
+        <div class="new-analysis-actions">
+          <button class="md-btn md-btn--filled state" id="btnPhoto">
+            <svg class="md-icon"><use href="#i-camera"/></svg>拍照上传
+          </button>
+          <button class="md-btn md-btn--outlined state" id="btnType">
+            <svg class="md-icon"><use href="#i-edit"/></svg>输入问题
+          </button>
+        </div>
+      </section>
+
+      <div class="chips-row" id="catChips"></div>
+      <div class="topics-grid" id="topicsGrid"></div>
+      <div class="empty-state" id="emptyState" hidden>
+        <svg class="md-icon"><use href="#i-bulb"/></svg>
+        <p id="emptyText">还没有学习记录，拍一道题试试吧！</p>
+      </div>
+    </div>
+    <button class="md-fab fab-new state" id="fabNew">
+      <svg class="md-icon"><use href="#i-plus"/></svg>新题目
+    </button>
+  </main>
+
+  <!-- 视图：题目对话 -->
+  <main id="viewTopic" hidden>
+    <div class="view">
+      <div class="topic-head">
+        <h2 id="topicTitle">…</h2>
+        <span class="topic-cat" id="topicCat">待分类</span>
+        <button class="md-icon-btn state topic-del" id="btnDelTopic" aria-label="删除题目">
+          <svg class="md-icon"><use href="#i-trash"/></svg>
+        </button>
+      </div>
+      <div class="chat" id="chat"></div>
+
+      <div class="composer-wrap">
+        <div class="composer">
+          <div class="attach-preview" id="composerAttach" hidden></div>
+          <button class="md-icon-btn state" id="composerImgBtn" aria-label="附加图片">
+            <svg class="md-icon"><use href="#i-pic"/></svg>
+          </button>
+          <textarea id="composerInput" rows="1" placeholder="继续提问…（Ctrl+Enter 发送）"></textarea>
+          <button class="md-icon-btn state" id="composerMic" aria-label="语音输入">
+            <svg class="md-icon"><use href="#i-mic"/></svg>
+          </button>
+          <button class="md-icon-btn state" id="composerSend" aria-label="发送">
+            <svg class="md-icon"><use href="#i-send"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 新题目对话框 -->
+  <div class="md-scrim" id="qaScrim" hidden>
+    <div class="md-dialog qa-dialog" role="dialog" aria-label="新的题目解析">
+      <h2>新的题目解析</h2>
+      <div class="qa-dialog-upload" id="qaUploadRow">
+        <button class="md-btn md-btn--tonal state" id="qaCamera">
+          <svg class="md-icon"><use href="#i-camera"/></svg>拍照
+        </button>
+        <button class="md-btn md-btn--outlined state" id="qaAlbum">
+          <svg class="md-icon"><use href="#i-pic"/></svg>相册
+        </button>
+        <span style="font-size:var(--fs-label-m);color:var(--md-on-surface-variant)">支持 JPG / PNG / WebP</span>
+      </div>
+      <div class="qa-preview" id="qaPreview" hidden>
+        <img id="qaPreviewImg" alt="题目预览">
+        <button class="md-icon-btn state" id="qaRemoveImg" aria-label="移除图片">
+          <svg class="md-icon" style="width:18px;height:18px"><use href="#i-close"/></svg>
+        </button>
+      </div>
+      <textarea id="qaText" placeholder="描述你的问题（可选，也可以只上传图片）&#10;例如：这道题的第二小问怎么入手？"></textarea>
+      <div class="qa-dialog-foot">
+        <button class="md-icon-btn state" id="qaMic" aria-label="语音输入">
+          <svg class="md-icon"><use href="#i-mic"/></svg>
+        </button>
+        <span class="hint" id="qaHint">Ctrl+Enter 开始解析</span>
+        <button class="md-btn md-btn--text state" id="qaCancel">取消</button>
+        <button class="md-btn md-btn--filled state" id="qaSubmit" disabled>
+          <svg class="md-icon"><use href="#i-bulb"/></svg>开始解析
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 朗读控制条 -->
+  <div class="tts-bar" id="ttsBar" hidden>
+    <svg class="md-icon" style="width:18px;height:18px"><use href="#i-volume"/></svg>
+    <span class="tts-label" id="ttsLabel">正在朗读…</span>
+    <button class="md-icon-btn state" id="ttsToggle" aria-label="暂停/继续朗读">
+      <svg class="md-icon"><use href="#i-pause"/></svg>
+    </button>
+    <button class="md-icon-btn state" id="ttsStop" aria-label="停止朗读">
+      <svg class="md-icon"><use href="#i-close"/></svg>
+    </button>
+  </div>
+
+  <div class="md-snackbar" id="snackbar"></div>
+
+  <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
+  <input type="file" id="fileAlbum" accept="image/*" hidden>
+  <input type="file" id="fileComposer" accept="image/*" hidden>
+
+  <script defer src="/katex/katex.min.js"></script>
+  <script defer src="/katex/auto-render.min.js"></script>
+  <script src="/js/render.js"></script>
+  <script src="/js/speech.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

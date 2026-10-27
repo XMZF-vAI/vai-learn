@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vai-learn",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vai-learn-db",
+      "database_id": "a0989434-aaca-4b0e-9ab0-c4d820de7665"
+    }
+  ],
+  "routes": [
+    { "pattern": "learn.xmzf.space", "custom_domain": true }
+  ],
+  "vars": {
+    "MINIMAX_BASE": "https://api.minimaxi.com",
+    "MINIMAX_MODEL": "MiniMax-M3.1-Flash",
+    "REASONING_EFFORT": "low",
+    "TTS_MODEL": "speech-02-turbo",
+    "TTS_VOICE": "male-qn-qingse",
+    "HOTU_API": "https://appapi.rtstudio.top",
+    "HOTU_LOGIN": "https://apilogin.rtstudio.top"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
