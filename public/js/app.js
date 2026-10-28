@@ -200,7 +200,8 @@
       var thumb = card.querySelector('.topic-thumb');
       if (thumb) {
         thumb.src = t.image_path || ('/api/image/' + t.image_id);
-        thumb.addEventListener('click', function (e) { e.stopPropagation(); window.open(thumb.src, '_blank'); });
+        // 缩略图不再单独跳转：与卡片其余区域一致，点击即打开题目。
+        // 原图查看在题目详情内完成（题图可在应用内放大），避免跳出应用丢上下文。
       }
       card.addEventListener('click', function (e) {
         if (e.target.closest('[data-del]')) return;
@@ -383,6 +384,39 @@
     scrollToBottom(true);
   }
 
+  // 题目原图查看：在应用内放大，不跳出新标签页（保持上下文，不打断做题）
+  function openImageViewer(src) {
+    var scrim = document.createElement('div');
+    scrim.className = 'md-scrim img-viewer';
+
+    var img = document.createElement('img');
+    img.className = 'img-viewer-img';
+    img.src = src;
+    img.alt = '题目原图';
+
+    var close = document.createElement('button');
+    close.className = 'md-icon-btn state img-viewer-close';
+    close.setAttribute('aria-label', '关闭原图');
+    close.innerHTML = '<svg class="md-icon"><use href="#i-close"/></svg>';
+
+    scrim.appendChild(img);
+    scrim.appendChild(close);
+    document.body.appendChild(scrim);
+
+    function closeViewer() {
+      scrim.remove();
+      document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') closeViewer();
+    }
+    close.addEventListener('click', closeViewer);
+    scrim.addEventListener('click', function (e) {
+      if (e.target === scrim) closeViewer();
+    });
+    document.addEventListener('keydown', onKey);
+  }
+
   function buildUserMsg(text, imageId, imagePath) {
     var div = document.createElement('div');
     div.className = 'msg msg-user';
@@ -392,7 +426,7 @@
       img.className = 'qimg';
       img.alt = '题目图片';
       img.src = src;
-      img.addEventListener('click', function () { window.open(img.src, '_blank'); });
+      img.addEventListener('click', function () { openImageViewer(img.src); });
       div.appendChild(img);
     }
     if (text) {

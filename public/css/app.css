@@ -116,6 +116,28 @@ main { padding-bottom: 160px; }
   object-fit: cover;
   border-radius: var(--shape-s);
   border: 1px solid var(--md-outline-variant);
+  cursor: pointer;
+}
+
+/* ---- 题目原图查看（应用内放大，不跳新标签页）---- */
+.img-viewer {
+  cursor: zoom-out;
+  z-index: 200;
+}
+.img-viewer-img {
+  max-width: min(100%, 960px);
+  max-height: 86vh;
+  object-fit: contain;
+  border-radius: var(--shape-m);
+  background: var(--md-surface);
+  box-shadow: var(--elev-3);
+}
+.img-viewer-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
 }
 .topic-del {
   opacity: 0;
