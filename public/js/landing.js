@@ -33,6 +33,19 @@
     el.setAttribute('href', href);
   }
 
+  // 生产：已登录则把 CTA 换成"进入主界面"
+  function applySessionCta() {
+    return fetch('/api/session').then(function (r) {
+      if (!r.ok) throw new Error('guest');
+      return r.json();
+    }).then(function (data) {
+      if (!data || !data.user) return;
+      var name = data.user.name || '同学';
+      setCta('#ctaLogin', '进入学习 · ' + name, '/app.html');
+      setCta('#ctaHero', '进入主界面', '/app.html');
+    }).catch(function () { /* 未登录，保持原样 */ });
+  }
+
   // ---- 评审演示模式（仅 go.learn.xmzf.space 部署下发）----
   // 生产环境 /api/config 返回 demo:false，以下演示分支全部不触发，
   // 落地页行为与基线快照 prod-baseline-2026-10-27 保持一致。
@@ -42,15 +55,7 @@
   }).then(function (cfg) {
     if (!cfg || !cfg.demo) {
       // 生产：已登录则把 CTA 换成"进入主界面"
-      return fetch('/api/session').then(function (r) {
-        if (!r.ok) throw new Error('guest');
-        return r.json();
-      }).then(function (data) {
-        if (!data || !data.user) return;
-        var name = data.user.name || '同学';
-        setCta('#ctaLogin', '进入学习 · ' + name, '/app.html');
-        setCta('#ctaHero', '进入主界面', '/app.html');
-      }).catch(function () { /* 未登录，保持原样 */ });
+      return applySessionCta();
     }
 
     // 演示：免登录直达，评委无需注册即可体验
@@ -89,7 +94,11 @@
     // 演示模式下"热土账号统一登录"的说法不准确，改为说明免登录
     var howSub = document.getElementById('howSub');
     if (howSub) howSub.textContent = '免登录即可开始，也可用热土账号跨设备同步';
-  }).catch(function () { /* 配置接口不可用：按生产逻辑降级 */ });
+  }).catch(function () {
+    // 配置接口不可用（旧版本 Worker / 网络异常）：降级为生产逻辑，
+    // 仍然做会话感知的 CTA，避免"已登录却不显示进入主界面"。
+    applySessionCta();
+  });
 
   // 登录失败回跳提示
   var errMap = {
