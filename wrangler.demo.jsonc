@@ -1,0 +1,39 @@
+{
+  // 评审演示环境部署配置（参赛专用，与生产 learn.xmzf.space 完全隔离）
+  //
+  // 部署：npm run deploy:demo
+  // 密钥：与生产共用（wrangler secret bulk 一次上传到本 Worker）
+  // 隔离：独立 Worker（vai-learn-demo）+ 独立 D1（vai-learn-demo-db），
+  //       DEMO_MODE=1 开启免登录访客会话、只读示例题与调用配额。
+  //       生产 wrangler.jsonc 不含 DEMO_MODE，所有演示分支不生效。
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vai-learn-demo",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vai-learn-demo-db",
+      "database_id": "e1c01aa6-c0b1-4d44-b0d4-2d0b44fa1f35"
+    }
+  ],
+  "routes": [
+    { "pattern": "go.learn.xmzf.space", "custom_domain": true }
+  ],
+  "vars": {
+    "DEMO_MODE": "1",
+    "MINIMAX_BASE": "https://api.minimaxi.com",
+    "MINIMAX_MODEL": "MiniMax-M3.1-Flash",
+    "REASONING_EFFORT": "low",
+    "TTS_MODEL": "speech-02-turbo",
+    "TTS_VOICE": "male-qn-qingse",
+    "HOTU_API": "https://appapi.rtstudio.top",
+    "HOTU_LOGIN": "https://apilogin.rtstudio.top"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

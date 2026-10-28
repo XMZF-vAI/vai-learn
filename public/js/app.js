@@ -9,6 +9,7 @@
   // ---------- 状态 ----------
   var state = {
     user: null,
+    demo: false,        // 评审演示部署（go.learn.xmzf.space）
     query: '',
     category: '全部',
     topics: [],
@@ -108,8 +109,26 @@
 
   // ---------- 会话 ----------
   function boot() {
-    fetch('/api/session').then(function (r) {
-      if (r.status === 401) { location.href = '/api/login'; throw new Error('goto login'); }
+    // 先读部署配置：演示部署开启免登录入口与「AI 辅助创作」标识，
+    // 生产部署返回 demo:false，下面的演示分支不会触发。
+    fetch('/api/config').then(function (r) {
+      if (!r.ok) return null;
+      return r.json();
+    }).catch(function () { return null; }).then(function (cfg) {
+      if (cfg && cfg.demo) {
+        state.demo = true;
+        var bar = $('aiDisclosure');
+        if (bar && cfg.aiDisclosure) {
+          bar.textContent = cfg.aiDisclosure;
+          bar.hidden = false;
+        }
+      }
+      return fetch('/api/session');
+    }).then(function (r) {
+      if (r.status === 401) {
+        location.href = state.demo ? '/api/demo-login' : '/api/login';
+        throw new Error('goto login');
+      }
       if (!r.ok) throw new Error('会话获取失败');
       return r.json();
     }).then(function (data) {
@@ -149,14 +168,38 @@
       card.innerHTML =
         '<div class="topic-card-top"><h3></h3><button class="md-icon-btn state topic-del" data-del="' + t.id + '" aria-label="删除">' +
         '<svg class="md-icon" style="width:18px;height:18px"><use href="#i-trash"/></svg></button></div>' +
-        (t.image_id ? '<img class="topic-thumb" loading="lazy" alt="题目图片">' : '') +
+        (t.image_id || t.image_path ? '<img class="topic-thumb" loading="lazy" alt="题目图片">' : '') +
         '<p class="topic-snippet"></p>' +
         '<div class="topic-card-foot"><span class="topic-cat">' + (t.category || '待分类') + '</span><span>' + fmtDate(t.updated_at) + '</span></div>';
       card.querySelector('h3').textContent = t.title || '未命名题目';
       card.querySelector('.topic-snippet').textContent = t.snippet || '';
+      // 知识点标签与掌握度（模型在解析时一并产出，前端只做展示与聚合）
+      var kn = safeJsonArray(t.knowledge);
+      if (kn.length) {
+        var box = document.createElement('div');
+        box.className = 'topic-kn';
+        kn.forEach(function (k) {
+          var chip = document.createElement('span');
+          chip.className = 'kn-chip';
+          chip.textContent = k;
+          box.appendChild(chip);
+        });
+        if (t.mastery !== null && t.mastery !== undefined && t.mastery !== '') {
+          var mm = document.createElement('span');
+          mm.className = 'kn-mastery';
+          mm.textContent = '掌握度 ' + t.mastery;
+          box.appendChild(mm);
+        }
+        card.querySelector('.topic-snippet').insertAdjacentElement('afterend', box);
+      }
+      // 演示环境的示例题为只读，不给删除入口
+      if (t.read_only) {
+        var delBtn = card.querySelector('.topic-del');
+        if (delBtn) delBtn.remove();
+      }
       var thumb = card.querySelector('.topic-thumb');
       if (thumb) {
-        thumb.src = '/api/image/' + t.image_id;
+        thumb.src = t.image_path || ('/api/image/' + t.image_id);
         thumb.addEventListener('click', function (e) { e.stopPropagation(); window.open(thumb.src, '_blank'); });
       }
       card.addEventListener('click', function (e) {
@@ -172,6 +215,72 @@
         confirmDelete(btn.getAttribute('data-del'));
       });
     });
+    renderKnowledgeGraph();
+  }
+
+  // ---------- 知识点掌握图谱 ----------
+  // 把散落在各题解析里的知识点聚合起来，回答「我到底掌握了什么」，
+  // 而不是「我存了哪些题」——这是从工具变成学习系统的关键一步。
+  function safeJsonArray(s) {
+    if (!s) return [];
+    try {
+      var v = JSON.parse(s);
+      return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x; }) : [];
+    } catch (e) { return []; }
+  }
+
+  function renderKnowledgeGraph() {
+    var box = $('knGraph');
+    if (!box) return;
+    var agg = {};
+    state.topics.forEach(function (t) {
+      safeJsonArray(t.knowledge).forEach(function (k) {
+        if (!agg[k]) agg[k] = { n: 0, sum: 0, cnt: 0 };
+        agg[k].n++;
+        var m = Number(t.mastery);
+        if (Number.isFinite(m)) { agg[k].sum += m; agg[k].cnt++; }
+      });
+    });
+    var keys = Object.keys(agg);
+    var list = $('knGraphList');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!keys.length) { box.hidden = true; return; }
+    box.hidden = false;
+
+    keys.sort(function (a, b) {
+      return agg[b].n - agg[a].n || a.localeCompare(b, 'zh-Hans-CN');
+    }).forEach(function (k) {
+      var it = agg[k];
+      var avg = it.cnt ? Math.round(it.sum / it.cnt) : null;
+      var row = document.createElement('div');
+      row.className = 'kn-row';
+
+      var name = document.createElement('span');
+      name.className = 'kn-name';
+      name.textContent = k;
+
+      var bar = document.createElement('div');
+      bar.className = 'kn-bar';
+      var fill = document.createElement('div');
+      fill.className = 'kn-fill';
+      fill.style.width = (avg === null ? 0 : avg) + '%';
+      bar.appendChild(fill);
+
+      var val = document.createElement('span');
+      val.className = 'kn-val';
+      val.textContent = avg === null ? (it.n + ' 题') : (avg + ' · ' + it.n + ' 题');
+
+      row.appendChild(name);
+      row.appendChild(bar);
+      row.appendChild(val);
+      list.appendChild(row);
+    });
+
+    var desc = $('knGraphDesc');
+    if (desc) {
+      desc.textContent = '共 ' + keys.length + ' 个知识点，来自 ' + state.topics.length + ' 道题的解析归档';
+    }
   }
 
   function confirmDelete(id) {
@@ -267,20 +376,22 @@
     tts.stop();
     hideTtsBar();
     (t.messages || []).forEach(function (m) {
-      if (m.role === 'user') chat.appendChild(buildUserMsg(m.content, m.image_id));
+      // image_path 用于演示环境的示例题（静态资源），image_id 是用户上传的图（D1 BLOB）
+      if (m.role === 'user') chat.appendChild(buildUserMsg(m.content, m.image_id, t.image_path));
       else chat.appendChild(buildAiMsg(m.content, m.id));
     });
     scrollToBottom(true);
   }
 
-  function buildUserMsg(text, imageId) {
+  function buildUserMsg(text, imageId, imagePath) {
     var div = document.createElement('div');
     div.className = 'msg msg-user';
-    if (imageId) {
+    var src = imagePath || (imageId ? '/api/image/' + imageId : '');
+    if (src) {
       var img = document.createElement('img');
       img.className = 'qimg';
       img.alt = '题目图片';
-      img.src = '/api/image/' + imageId;
+      img.src = src;
       img.addEventListener('click', function () { window.open(img.src, '_blank'); });
       div.appendChild(img);
     }

@@ -3,10 +3,22 @@
 //       MiniMax M3.1-Flash 流式解析（SSE 中继）、MiniMax TTS 语音代理。
 // 零依赖，纯 Web 标准 API。
 
+import { SEED_OWNER, SEED_TOPICS } from './demo-seed.js';
+
 const enc = new TextEncoder();
 const HOTU_UA = 'vai-learn/1.0';
 const SESSION_COOKIE = 'vailearn_sess';
 const SESSION_TTL_S = 30 * 86400;
+
+// 评审演示环境（go.learn.xmzf.space）与生产环境（learn.xmzf.space）共用本文件。
+// DEMO_MODE 只在演示部署上为 '1'；生产未设置该变量，下面所有演示分支都不生效，
+// 生产行为与基线快照 prod-baseline-2026-10-27 完全一致。
+const DEMO_QA_LIMIT = 30;    // 单个访客会话允许的解析次数
+const DEMO_TTS_LIMIT = 300;  // 单个访客会话允许的语音合成次数
+
+function isDemo(env) {
+  return env.DEMO_MODE === '1' || env.DEMO_MODE === 'true';
+}
 
 // ---------- 基础工具 ----------
 
@@ -127,7 +139,11 @@ const AGENT_PROMPT = `你是「vAI LEARN」的解题导师 Agent，帮助用户�
 
 【输出格式规范】必须严格遵守
 输出的第一行是元信息（程序读取用，格式不要改）：
-<!-- va-meta:{"title":"不超过20字的标题","category":"数学|物理|化学|生物|语文|英语|历史|地理|信息|其他"} -->
+<!-- va-meta:{"title":"不超过20字的标题","category":"数学|物理|化学|生物|语文|英语|历史|地理|信息|其他","knowledge":["知识点1","知识点2"],"mastery":85} -->
+
+knowledge：本道题真正考查的知识点，1—4 个，每个 4—10 个字，用教材里的规范说法（例如"勾股定理""二次函数最值""一元一次方程""相似比""欧姆定律"）。
+mastery：本题的预计掌握难度，0—100 的整数。基础概念或直接套用给 80—95，需要分类讨论或多次变形给 55—80，综合性强给 35—55。
+
 随后输出 HTML 片段（不是完整 HTML 文档），按此结构：
 
 <section class="va-card va-read">题目理解：复述题目、已知条件、求解目标</section>
@@ -171,8 +187,70 @@ async function ensureSchema(env) {
       id TEXT PRIMARY KEY, topic_id TEXT NOT NULL, role TEXT NOT NULL,
       content TEXT NOT NULL, image_id TEXT, created_at INTEGER NOT NULL)`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_messages_topic ON messages(topic_id, created_at)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS demo_usage (
+      uid TEXT PRIMARY KEY,
+      n   INTEGER NOT NULL,
+      day TEXT NOT NULL
+    )`),
   ]);
+  await migrateSchema(env);
   schemaReady = true;
+}
+
+// topics 表新增三列：knowledge（知识点 JSON）、mastery（掌握度）、read_only（只读标记）。
+// 注意：CREATE TABLE IF NOT EXISTS 不会给已存在的表补列，必须显式 ALTER；
+// 列已存在时 D1 会报错，这里吞掉即可。
+async function migrateSchema(env) {
+  const adds = [
+    ['topics', 'knowledge', 'TEXT'],
+    ['topics', 'mastery', 'INTEGER'],
+    ['topics', 'read_only', 'INTEGER NOT NULL DEFAULT 0'],
+    ['topics', 'image_path', 'TEXT'],
+  ];
+  for (const [table, col, type] of adds) {
+    try {
+      await env.DB.prepare(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`).run();
+    } catch { /* 列已存在 */ }
+  }
+}
+
+// 评审演示用种子题目：由固定虚拟属主 demo_seed 持有，访客只读。
+// 幂等：已存在的种子题不重复写入；seedReady 避免同一 isolate 内重复查询。
+let seedReady = false;
+async function ensureSeedTopics(env) {
+  if (seedReady) return;
+  const now = Date.now();
+  for (const t of SEED_TOPICS) {
+    const exists = await env.DB.prepare('SELECT id FROM topics WHERE id = ?1').bind(t.id).first();
+    if (exists) continue;
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO topics(id,user_id,title,snippet,category,created_at,updated_at,knowledge,mastery,read_only,image_path)
+         VALUES(?1,?2,?3,?4,?5,?6,?6,?7,?8,1,?9)`
+      ).bind(t.id, SEED_OWNER, t.title, t.snippet, t.category, now,
+            JSON.stringify(t.knowledge), t.mastery, t.imagePath || null),
+      env.DB.prepare(
+        `INSERT INTO messages(id,topic_id,role,content,image_id,created_at) VALUES(?1,?2,'user',?3,NULL,?4)`
+      ).bind(randId(12), t.id, t.question, now),
+      env.DB.prepare(
+        `INSERT INTO messages(id,topic_id,role,content,image_id,created_at) VALUES(?1,?2,'assistant',?3,NULL,?4)`
+      ).bind(randId(12), t.id, t.answer, now),
+    ]);
+  }
+  seedReady = true;
+}
+
+// 演示环境配额：限制单个访客会话的模型调用次数，避免评审体验耗尽生产密钥额度。
+async function demoAllow(env, uid, kind) {
+  const limit = kind === 'tts' ? DEMO_TTS_LIMIT : DEMO_QA_LIMIT;
+  const day = new Date().toISOString().slice(0, 10);
+  const row = await env.DB.prepare('SELECT n FROM demo_usage WHERE uid = ?1').bind(uid).first();
+  if (row && row.n >= limit) return false;
+  await env.DB.prepare(
+    `INSERT INTO demo_usage(uid,n,day) VALUES(?1,1,?2)
+     ON CONFLICT(uid) DO UPDATE SET n = n + 1`
+  ).bind(uid, day).run();
+  return true;
 }
 
 // ---------- 路由 ----------
@@ -208,6 +286,41 @@ async function handle(request, env, ctx) {
   }
 
   try { await ensureSchema(env); } catch { /* 建表失败则交由具体查询报错 */ }
+
+  const demo = isDemo(env);
+  if (demo) {
+    try { await ensureSeedTopics(env); } catch { /* 种子缺失不阻断主流程 */ }
+  }
+
+  // ---- 部署环境自描述（前端据此切换演示态 UI，无需登录）----
+  if (path === '/api/config' && method === 'GET') {
+    return json({
+      demo,
+      product: 'vAI LEARN',
+      // 参赛作品的「AI 辅助创作」标识，仅演示部署下发，生产环境不下发
+      aiDisclosure: demo ? '本作品由学生使用智谱 ZCode 辅助开发' : '',
+      aiDisclosureShort: demo ? 'AI 辅助创作' : '',
+      officialUrl: demo ? 'https://learn.xmzf.space' : '',
+    });
+  }
+
+  // ---- 评审演示：免登录访客会话（仅演示部署可用）----
+  // 每个访客一个独立 uid，互不可见，数据全部落在演示库，不触碰生产用户数据。
+  if (path === '/api/demo-login' && method === 'GET') {
+    if (!demo) return errJson('演示模式未启用', 403);
+    const uid = 'demo' + randId(10);
+    await env.DB.prepare(
+      `INSERT INTO users(id,name,email,avatar,created_at,last_login) VALUES(?1,'访客','','',?2,?2)
+       ON CONFLICT(id) DO UPDATE SET last_login=?2`
+    ).bind(uid, Date.now()).run();
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: '/app.html',
+        'Set-Cookie': await makeSessionCookie(env, uid),
+      },
+    });
+  }
 
   // ---- 会话 ----
   if (path === '/api/session' && method === 'GET') {
@@ -280,17 +393,29 @@ async function handle(request, env, ctx) {
     if (u.error) return u.error;
     const q = (url.searchParams.get('query') || '').trim();
     const cat = url.searchParams.get('category') || '';
-    let sql = `SELECT t.id, t.title, t.snippet, t.category, t.updated_at,
-        (SELECT m.image_id FROM messages m WHERE m.topic_id = t.id AND m.image_id IS NOT NULL LIMIT 1) AS image_id
-      FROM topics t WHERE t.user_id = ?1`;
+    const COLS = `t.id, t.title, t.snippet, t.category, t.updated_at,
+        t.knowledge, t.mastery, t.read_only, t.image_path,
+        (SELECT m.image_id FROM messages m WHERE m.topic_id = t.id AND m.image_id IS NOT NULL LIMIT 1) AS image_id`;
+    let sql = `SELECT ${COLS} FROM topics t WHERE t.user_id = ?1`;
     const binds = [u.uid];
+    let qIdx = 0, catIdx = 0;
     if (q) {
-      binds.push(`%${q}%`);
-      sql += ` AND (t.title LIKE ?${binds.length} OR t.snippet LIKE ?${binds.length})`;
+      qIdx = binds.push(`%${q}%`);
+      sql += ` AND (t.title LIKE ?${qIdx} OR t.snippet LIKE ?${qIdx})`;
     }
     if (cat && cat !== '全部') {
-      binds.push(cat);
-      sql += ` AND t.category = ?${binds.length}`;
+      catIdx = binds.push(cat);
+      sql += ` AND t.category = ?${catIdx}`;
+    }
+    if (demo) {
+      // 演示环境：并入只读种子题，访客一进来就看到完整题库而不是空列表
+      const seedIdx = binds.push(SEED_OWNER);
+      let seedSql = `SELECT ${COLS} FROM topics t WHERE t.user_id = ?${seedIdx}`;
+      if (qIdx) seedSql += ` AND (t.title LIKE ?${qIdx} OR t.snippet LIKE ?${qIdx})`;
+      if (catIdx) seedSql += ` AND t.category = ?${catIdx}`;
+      const union = `SELECT * FROM (${sql} UNION ALL ${seedSql}) ORDER BY updated_at DESC LIMIT 200`;
+      const { results } = await env.DB.prepare(union).bind(...binds).all();
+      return json({ topics: results || [] });
     }
     sql += ` ORDER BY t.updated_at DESC LIMIT 200`;
     const { results } = await env.DB.prepare(sql).bind(...binds).all();
@@ -303,9 +428,15 @@ async function handle(request, env, ctx) {
     if (method === 'GET') {
       const u = await requireUser(request, env);
       if (u.error) return u.error;
-      const topic = await env.DB.prepare(
+      let topic = await env.DB.prepare(
         'SELECT * FROM topics WHERE id = ?1 AND user_id = ?2'
       ).bind(id, u.uid).first();
+      if (!topic && demo) {
+        // 演示环境允许读取只读种子题
+        topic = await env.DB.prepare(
+          'SELECT * FROM topics WHERE id = ?1 AND user_id = ?2'
+        ).bind(id, SEED_OWNER).first();
+      }
       if (!topic) return errJson('题目不存在', 404);
       const { results } = await env.DB.prepare(
         'SELECT id, role, content, image_id, created_at FROM messages WHERE topic_id = ?1 ORDER BY created_at ASC, rowid ASC'
@@ -317,9 +448,10 @@ async function handle(request, env, ctx) {
       const u = await requireUser(request, env);
       if (u.error) return u.error;
       const topic = await env.DB.prepare(
-        'SELECT id FROM topics WHERE id = ?1 AND user_id = ?2'
+        'SELECT id, read_only FROM topics WHERE id = ?1 AND user_id = ?2'
       ).bind(id, u.uid).first();
       if (!topic) return errJson('题目不存在', 404);
+      if (topic.read_only) return errJson('示例题目为只读，不能删除', 403);
       const { results } = await env.DB.prepare(
         'SELECT image_id FROM messages WHERE topic_id = ?1 AND image_id IS NOT NULL'
       ).bind(id).all();
@@ -358,9 +490,15 @@ async function handle(request, env, ctx) {
   if ((m = path.match(/^\/api\/image\/([a-f0-9]+)$/)) && method === 'GET') {
     const u = await requireUser(request, env);
     if (u.error) return u.error;
-    const img = await env.DB.prepare(
+    let img = await env.DB.prepare(
       'SELECT content_type, data FROM images WHERE id = ?1 AND user_id = ?2'
     ).bind(m[1], u.uid).first();
+    if (!img && demo) {
+      // 演示环境允许读取种子题配图
+      img = await env.DB.prepare(
+        'SELECT content_type, data FROM images WHERE id = ?1 AND user_id = ?2'
+      ).bind(m[1], SEED_OWNER).first();
+    }
     const bytes = img && blobToBytes(img.data);
     if (!img || !bytes) return errJson('图片不存在', 404);
     return new Response(bytes, {
@@ -470,6 +608,14 @@ async function qa(request, env, ctx) {
 
   if (!question && !imageId) return errJson('请输入问题或上传题目图片');
   if (question.length > 4000) return errJson('问题过长');
+
+  // 演示配额放在参数校验之后：无效请求不消耗评审体验次数
+  if (isDemo(env)) {
+    const allowed = await demoAllow(env, u.uid, 'qa');
+    if (!allowed) {
+      return errJson(`演示环境的体验次数已用完（每位访客限 ${DEMO_QA_LIMIT} 次解析）。作品完整功能请观看随作品提交的演示视频。`, 429);
+    }
+  }
 
   let isNewTopic = false;
   if (topicId) {
@@ -632,11 +778,18 @@ async function qa(request, env, ctx) {
         ).bind(randId(12), topicId, 'assistant', cleaned, Date.now()).run();
         await env.DB.prepare(
           `UPDATE topics SET updated_at = ?2,
-             title = COALESCE(?3, title), category = COALESCE(?4, category) WHERE id = ?1`
+             title = COALESCE(?3, title), category = COALESCE(?4, category),
+             knowledge = COALESCE(?5, knowledge), mastery = COALESCE(?6, mastery) WHERE id = ?1`
         ).bind(
           topicId, Date.now(),
           meta && meta.title ? String(meta.title).slice(0, 60) : null,
-          meta && meta.category ? String(meta.category).slice(0, 10) : null
+          meta && meta.category ? String(meta.category).slice(0, 10) : null,
+          meta && Array.isArray(meta.knowledge)
+            ? JSON.stringify(meta.knowledge.slice(0, 6).map((s) => String(s).slice(0, 20)))
+            : null,
+          meta && Number.isFinite(Number(meta.mastery))
+            ? Math.max(0, Math.min(100, Math.round(Number(meta.mastery))))
+            : null
         ).run();
         saved = true;
       }
@@ -682,6 +835,11 @@ const TTS_VOICES = new Set([
 async function tts(request, env) {
   const u = await requireUser(request, env);
   if (u.error) return u.error;
+
+  if (isDemo(env)) {
+    const allowed = await demoAllow(env, u.uid, 'tts');
+    if (!allowed) return errJson('演示环境的语音体验次数已用完。', 429);
+  }
   let body;
   try {
     body = await request.json();

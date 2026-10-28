@@ -458,3 +458,13 @@ button { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---- AI 辅助创作标识（参赛作品合规标识；仅评审演示部署下发内容）---- */
+.ai-disclosure {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+  font-size: var(--fs-label-m);
+  padding: 8px 16px;
+  text-align: center;
+  border-bottom: 1px solid var(--md-outline-variant);
+}

@@ -489,3 +489,87 @@ main { padding-bottom: 160px; }
   .new-analysis { padding: 20px; }
   .msg-ai-body { padding: 14px; }
 }
+
+/* ---- AI 辅助创作标识样式在 md3.css（落地页与主界面共用）---- */
+
+/* ---- 知识点标签 ---- */
+.topic-kn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.kn-chip {
+  font-size: 12px;
+  line-height: 1.7;
+  padding: 1px 9px;
+  border-radius: var(--shape-full);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+.kn-mastery {
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+  margin-left: 2px;
+}
+
+/* ---- 知识点掌握图谱 ---- */
+.kn-graph {
+  margin: 16px 0 4px;
+  padding: 16px 18px 18px;
+  border-radius: var(--shape-l);
+  background: var(--md-surface-container-low);
+  border: 1px solid var(--md-outline-variant);
+}
+.kn-graph-head h3 {
+  margin: 0 0 4px;
+  font-size: var(--fs-title-m);
+  color: var(--md-on-surface);
+}
+.kn-graph-head p {
+  margin: 0 0 14px;
+  font-size: var(--fs-label-m);
+  color: var(--md-on-surface-variant);
+}
+.kn-graph-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kn-row {
+  display: grid;
+  grid-template-columns: minmax(76px, 28%) 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.kn-name {
+  font-size: var(--fs-body-m);
+  color: var(--md-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kn-bar {
+  height: 8px;
+  border-radius: var(--shape-full);
+  background: var(--md-surface-container-highest);
+  overflow: hidden;
+}
+.kn-fill {
+  height: 100%;
+  border-radius: var(--shape-full);
+  background: var(--md-primary);
+  transition: width 0.4s var(--motion);
+}
+.kn-val {
+  font-size: var(--fs-label-m);
+  color: var(--md-on-surface-variant);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .kn-row { grid-template-columns: 1fr auto; }
+  .kn-bar { grid-column: 1 / -1; }
+}

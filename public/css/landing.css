@@ -203,3 +203,17 @@
   .hero { grid-template-columns: 1fr; gap: 32px; }
   .hero-demo { transform: none; max-width: 520px; }
 }
+
+/* 评审演示环境说明 */
+.demo-note {
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: var(--shape-m);
+  background: var(--md-surface-container-low);
+  border: 1px solid var(--md-outline-variant);
+  font-size: var(--fs-label-m);
+  color: var(--md-on-surface-variant);
+  line-height: 1.7;
+}
+.demo-note b { color: var(--md-on-surface); }
+.demo-note a { color: var(--md-primary); word-break: break-all; }

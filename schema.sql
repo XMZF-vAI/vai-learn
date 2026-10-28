@@ -41,3 +41,14 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_messages_topic ON messages(topic_id, created_at);
+
+-- 参赛演示环境新增（v1.1，运行时由 ensureSchema/migrateSchema 幂等执行）：
+-- topics 表扩展列（演示与生产均可空，向后兼容）：
+--   knowledge  TEXT     知识点 JSON 数组（AI 解析归档产出）
+--   mastery    INTEGER  预计掌握度 0-100
+--   read_only  INTEGER NOT NULL DEFAULT 0  1=示例题（只读，演示环境）
+CREATE TABLE IF NOT EXISTS demo_usage (
+  uid TEXT PRIMARY KEY,
+  n   INTEGER NOT NULL,
+  day TEXT NOT NULL
+);

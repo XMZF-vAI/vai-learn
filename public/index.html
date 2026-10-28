@@ -41,6 +41,9 @@
     </div>
   </nav>
 
+  <!-- AI 辅助创作标识（演示部署下发内容，生产环境保持隐藏） -->
+  <div class="ai-disclosure" id="aiDisclosure" hidden></div>
+
   <section class="hero">
     <div class="hero-copy">
       <span class="hero-eyebrow"><svg class="md-icon" style="width:16px;height:16px"><use href="#i-spark"/></svg>AI 学习导师 · 已就绪</span>
@@ -53,6 +56,7 @@
         <a class="md-btn md-btn--filled state" href="/api/login" id="ctaHero">免费开始使用<svg class="md-icon"><use href="#i-arrow"/></svg></a>
         <a class="md-btn md-btn--outlined state" href="#features">了解功能</a>
       </div>
+      <div class="demo-note" id="demoNote" hidden></div>
     </div>
     <div class="hero-demo" aria-hidden="true">
       <span class="hero-demo-tag"><svg class="md-icon" style="width:14px;height:14px"><use href="#i-chart"/></svg>例：勾股定理</span>
@@ -119,10 +123,10 @@
   </section>
 
   <section class="section" id="how">
-    <div class="section-head">
-      <h2>三步开启学习</h2>
-      <p>热土账号统一登录，安全省心</p>
-    </div>
+      <div class="section-head">
+        <h2>三步开启学习</h2>
+        <p id="howSub">热土账号统一登录，安全省心</p>
+      </div>
     <div class="steps-grid">
       <div class="step-card">
         <h3>拍题或输入</h3>

@@ -7,7 +7,8 @@
     "dev": "wrangler dev",
     "deploy": "node scripts/deploy.mjs",
     "deploy:wrangler": "wrangler deploy",
-    "db:init:remote": "cf d1 query a0989434-aaca-4b0e-9ab0-c4d820de7665 --sql \"$(cat schema.sql)\""
+    "db:init:remote": "cf d1 query a0989434-aaca-4b0e-9ab0-c4d820de7665 --sql \"$(cat schema.sql)\"",
+    "deploy:demo": "node scripts/deploy-demo.mjs"
   },
   "devDependencies": {
     "cf": "^1.0.0-beta.21",

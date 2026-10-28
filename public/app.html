@@ -79,6 +79,9 @@
     </div>
   </header>
 
+  <!-- AI 辅助创作标识（演示部署下发内容，生产环境保持隐藏） -->
+  <div class="ai-disclosure" id="aiDisclosure" hidden></div>
+
   <!-- 视图：题库列表 -->
   <main id="viewList">
     <div class="view">
@@ -98,6 +101,13 @@
       </section>
 
       <div class="chips-row" id="catChips"></div>
+      <section class="kn-graph" id="knGraph" hidden>
+        <div class="kn-graph-head">
+          <h3>知识点掌握图谱</h3>
+          <p id="knGraphDesc">按知识点聚合练习记录</p>
+        </div>
+        <div class="kn-graph-list" id="knGraphList"></div>
+      </section>
       <div class="topics-grid" id="topicsGrid"></div>
       <div class="empty-state" id="emptyState" hidden>
         <svg class="md-icon"><use href="#i-bulb"/></svg>
