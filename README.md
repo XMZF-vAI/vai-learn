@@ -94,3 +94,7 @@ public/js/app.js     # 主界面逻辑（搜索/分类/问答流/追问/删除/�
 schema.sql           # D1 表结构（与 ensureSchema 一致）
 scripts/deploy.mjs   # 部署脚本（cf 令牌 → wrangler）
 ```
+
+## 开源协议
+
+[MIT](LICENSE) © 2026 XMZF-vAI

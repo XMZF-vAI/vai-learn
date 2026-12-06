@@ -1,0 +1,4 @@
+MINIMAX_API_KEY=your-minimax-api-key
+HOTU_TOKEN=your-hotu-token
+SESSION_SECRET=your-random-session-secret
+DEV_BYPASS_UID=optional-dev-user-uuid
