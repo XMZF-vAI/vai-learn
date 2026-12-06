@@ -119,6 +119,53 @@ main { padding-bottom: 160px; }
   cursor: pointer;
 }
 
+/* ---- 语音解锁引导（评审第一眼就能发现「有语音」并一键开启）---- */
+.sound-guide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+.sound-guide-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.sound-guide-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sound-guide-body strong {
+  font-size: var(--fs-label-l);
+}
+.sound-guide-body span {
+  font-size: var(--fs-label-m);
+  opacity: 0.85;
+  line-height: 1.6;
+}
+.sound-guide .md-btn {
+  flex: none;
+}
+
+/* ---- 题目头部的「朗读本题」---- */
+.topic-read {
+  color: var(--md-primary);
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  .sound-guide { flex-wrap: wrap; }
+  .sound-guide-body { flex-basis: 100%; order: 2; }
+  .sound-guide-icon { order: 1; }
+  .sound-guide .md-btn { order: 3; margin-left: auto; }
+}
+
 /* ---- 题目原图查看（应用内放大，不跳新标签页）---- */
 .img-viewer {
   cursor: zoom-out;

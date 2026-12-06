@@ -14,6 +14,8 @@
     category: '全部',
     topics: [],
     topic: null,          // 当前打开的题目
+    lastReadTopicId: null, // 最近一次朗读的题目（去重用）
+    lastReadAt: 0,
     streaming: false,
     aborter: null,
     attach: null,         // 追问输入框附带的图片 {id, url}
@@ -32,6 +34,74 @@
     tts.unlock();
     document.removeEventListener('pointerdown', onFirstPointer);
   });
+
+  // ---------- 语音解锁引导 ----------
+  // 浏览器的自动播放策略要求先有用户交互才允许播声音。
+  // 没有可见提示时，评审只会看到一片安静，以为语音功能坏了。
+  var soundGuideDismissed = false;
+  try { soundGuideDismissed = sessionStorage.getItem('vailearn-sound-guide') === 'off'; } catch (e) {}
+
+  function showSoundGuide() {
+    var g = $('soundGuide');
+    if (!g) return;
+    if (tts.isUnlocked() || soundGuideDismissed) { g.hidden = true; return; }
+    g.hidden = false;
+  }
+  function hideSoundGuide() {
+    var g = $('soundGuide');
+    if (g) g.hidden = true;
+  }
+
+  // 朗读当前打开的题目：取最后一条 AI 解析
+  function lastAiContent() {
+    var bodies = document.querySelectorAll('#chat .msg-ai .va-content');
+    return bodies.length ? bodies[bodies.length - 1] : null;
+  }
+
+  function readCurrentTopic(force) {
+    if (!state.topic) return false;
+    var content = lastAiContent();
+    if (!content) return false;
+    var now = Date.now();
+    // 解锁回调与 renderTopic 可能都触发一次，去重避免重复朗读
+    if (!force && state.lastReadTopicId === state.topic.id && now - (state.lastReadAt || 0) < 1500) {
+      return true;
+    }
+    state.lastReadTopicId = state.topic.id;
+    state.lastReadAt = now;
+    playFrom(content);
+    return true;
+  }
+
+  tts.onUnlock = function () {
+    hideSoundGuide();
+    // 解锁完成时若正停在某道题上，立刻把解析读出来——让「开启声音」有即时反馈
+    if (state.topic) readCurrentTopic();
+  };
+
+  var soundGuideBtn = $('soundGuideBtn');
+  if (soundGuideBtn) {
+    soundGuideBtn.addEventListener('click', function () {
+      tts.unlock();
+      if (!readCurrentTopic()) toast('语音已开启，AI 解析完成后会自动朗读');
+    });
+  }
+  var soundGuideClose = $('soundGuideClose');
+  if (soundGuideClose) {
+    soundGuideClose.addEventListener('click', function () {
+      soundGuideDismissed = true;
+      try { sessionStorage.setItem('vailearn-sound-guide', 'off'); } catch (e) {}
+      hideSoundGuide();
+    });
+  }
+
+  var btnReadTopic = $('btnReadTopic');
+  if (btnReadTopic) {
+    btnReadTopic.addEventListener('click', function () {
+      tts.unlock();
+      if (!readCurrentTopic(true)) toast('这道题还没有解析内容');
+    });
+  }
 
   // ---------- 工具 ----------
   function toast(msg) {
@@ -137,6 +207,7 @@
       $('avatarBtn').textContent = name.slice(0, 1).toUpperCase();
       $('menuUserName').textContent = name;
       loadTopics();
+      showSoundGuide();
     }).catch(function (e) {
       if (e.message !== 'goto login') toast('加载失败：' + e.message);
     });
@@ -341,6 +412,7 @@
     tts.stop();
     hideTtsBar();
     loadTopics();
+    showSoundGuide();
   }
 
   function showTopicView() {
@@ -350,7 +422,6 @@
     $('searchWrap').style.display = 'none';
     $('fabNew').hidden = true;
   }
-
   $('btnBack').addEventListener('click', showList);
 
   // ---------- 打开题目 ----------
@@ -382,6 +453,13 @@
       else chat.appendChild(buildAiMsg(m.content, m.id));
     });
     scrollToBottom(true);
+
+    // 历史题目也能出声：已解锁就直接朗读，未解锁则显示引导条
+    if (tts.isUnlocked()) {
+      readCurrentTopic();
+    } else {
+      showSoundGuide();
+    }
   }
 
   // 题目原图查看：在应用内放大，不跳出新标签页（保持上下文，不打断做题）
@@ -473,6 +551,9 @@
   }
 
   function playFrom(contentEl) {
+    // 先解锁：浏览器自动播放策略要求 play() 发生在用户手势内，
+    // 而 TTS 音频要等网络返回才播，这时手势早已失效，必须提前解锁。
+    tts.unlock();
     tts.target = contentEl;
     tts.play(contentEl);
     showTtsBar();

@@ -82,6 +82,20 @@
   <!-- AI 辅助创作标识（演示部署下发内容，生产环境保持隐藏） -->
   <div class="ai-disclosure" id="aiDisclosure" hidden></div>
 
+  <!-- 语音解锁引导：浏览器要求先有用户交互才允许播放声音，
+       没有这个提示，评审只会以为「语音功能坏了」 -->
+  <div class="sound-guide" id="soundGuide" hidden>
+    <svg class="md-icon sound-guide-icon"><use href="#i-volume"/></svg>
+    <div class="sound-guide-body">
+      <strong>开启语音讲解</strong>
+      <span>浏览器要求先点击一次才允许播放声音。点「开启并朗读」，AI 导师会立刻把本题解析读给你听。</span>
+    </div>
+    <button class="md-btn md-btn--filled state" id="soundGuideBtn">开启并朗读</button>
+    <button class="md-icon-btn state" id="soundGuideClose" aria-label="暂不开启" title="暂不开启">
+      <svg class="md-icon"><use href="#i-close"/></svg>
+    </button>
+  </div>
+
   <!-- 视图：题库列表 -->
   <main id="viewList">
     <div class="view">
@@ -125,6 +139,9 @@
       <div class="topic-head">
         <h2 id="topicTitle">…</h2>
         <span class="topic-cat" id="topicCat">待分类</span>
+        <button class="md-icon-btn state topic-read" id="btnReadTopic" aria-label="朗读本题解析" title="朗读本题解析">
+          <svg class="md-icon"><use href="#i-volume"/></svg>
+        </button>
         <button class="md-icon-btn state topic-del" id="btnDelTopic" aria-label="删除题目">
           <svg class="md-icon"><use href="#i-trash"/></svg>
         </button>

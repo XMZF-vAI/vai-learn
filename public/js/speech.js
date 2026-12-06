@@ -63,6 +63,7 @@
     this.cache = new Map();
     this.getOptions = function () { return {}; }; // 由应用注入 {voice, speed}
     this.onChange = null;                          // (state, idx, total) => void
+    this.onUnlock = null;                          // 音频解锁完成回调
     this._stopped = true;
     this._watchdog = null;
     var self = this;
@@ -80,7 +81,10 @@
 
   // 在用户点击/按键手势内调用：静音播放一次以解锁后续自动朗读
   TTSPlayer.prototype.unlock = function () {
-    if (this._unlocked || this.state !== 'idle' || this._stopped === false) return;
+    if (this._unlocked) return;
+    // 'paused' 也允许解锁：自动播放被拦截时播放器会停在 paused，
+    // 若这里直接返回，用户此后再点「朗读」就永远解不开。
+    if (this.state !== 'idle' && this.state !== 'paused') return;
     var self = this;
     try {
       this.audio.muted = true;
@@ -89,9 +93,15 @@
       if (p && p.then) {
         p.then(function () {
           self._unlocked = true;
-          self.audio.pause();
+          // 竞态保护：解锁期间可能已经开始播放 TTS，
+          // 此时不能把 TTS 的 src 一并清掉，否则声音刚起就被掐断。
+          var cur = self.audio.getAttribute('src');
+          if (cur === SILENT_WAV || cur === null) {
+            self.audio.pause();
+            self.audio.removeAttribute('src');
+          }
           self.audio.muted = false;
-          self.audio.removeAttribute('src');
+          if (self.onUnlock) self.onUnlock();
         }).catch(function () {
           self.audio.muted = false;
         });
@@ -99,6 +109,11 @@
     } catch (e) {
       this.audio.muted = false;
     }
+  };
+
+  // 音频是否已可被程序化播放（浏览器自动播放策略是否已放行）
+  TTSPlayer.prototype.isUnlocked = function () {
+    return !!this._unlocked;
   };
 
   TTSPlayer.prototype._cacheKey = function (text) {
